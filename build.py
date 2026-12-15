@@ -1,4 +1,7 @@
-"""Add Private Use Area codepoints (U+E000..) to MusicalRhythms.ttf, in glyphs.js order. ASCII mappings stay."""
+"""Build both fonts from docs/MusicalRhythms.ttf:
+- MusicalRhythms.ttf/.woff2: ASCII + Private Use Area (U+E000..), in glyphs.js order
+- MusicalRhythms-ASCII.ttf: same glyphs, ASCII/Latin-1 only, family renamed so both can be installed together
+"""
 import json, subprocess
 from fontTools.ttLib import TTFont
 
@@ -18,3 +21,11 @@ f.save("docs/MusicalRhythms.ttf")
 f.flavor = "woff2"
 f.save("docs/MusicalRhythms.woff2")
 print(len(keys), "glyphs ->", hex(0xE000), "..", hex(0xE000 + len(keys) - 1))
+
+for t in f["cmap"].tables:
+    t.cmap = {c: g for c, g in t.cmap.items() if c < 0xE000}
+for r in f["name"].names:
+    if r.nameID in (1, 4, 6):
+        r.string = r.toUnicode().replace("Musical Rhythms", "Musical Rhythms ASCII").replace("MusicalRhythms", "MusicalRhythmsASCII")
+f.flavor = None
+f.save("docs/MusicalRhythms-ASCII.ttf")
