@@ -1,0 +1,20 @@
+"""Add Private Use Area codepoints (U+E000..) to MusicalRhythms.ttf, in glyphs.js order. ASCII mappings stay."""
+import json, subprocess
+from fontTools.ttLib import TTFont
+
+cats = json.loads(subprocess.check_output(
+    ["node", "-e", 'eval(require("fs").readFileSync("docs/glyphs.js","utf8")+";globalThis.C=CATEGORIES");console.log(JSON.stringify(C))'],
+    text=True))
+f = TTFont("docs/MusicalRhythms.ttf")
+base = f.getBestCmap()
+keys = [k for c in cats for k, _ in c["glyphs"]]
+for i, k in enumerate(keys):
+    for t in f["cmap"].tables:
+        t.cmap[0xE000 + i] = base[ord(k)]
+f["head"].fontRevision = 4.0
+for r in f["name"].names:
+    if r.nameID == 5: r.string = "Version 4.0"
+f.save("docs/MusicalRhythms.ttf")
+f.flavor = "woff2"
+f.save("docs/MusicalRhythms.woff2")
+print(len(keys), "glyphs ->", hex(0xE000), "..", hex(0xE000 + len(keys) - 1))

@@ -67,7 +67,7 @@ footer { max-width:1100px; margin:2rem auto; padding:0 1rem; color:var(--muted);
 </main>
 
 <footer>
-  Pasted strings only display as notation where the font is installed (or embedded, e.g. in a PDF). Otherwise they appear as ordinary letters.
+  Copied strings use Private Use Area characters (U+E000…). They display as notation where the font is installed or embedded; elsewhere they appear as empty boxes.
 </footer>
 
 <script src="glyphs.js"></script>
@@ -75,6 +75,11 @@ footer { max-width:1100px; margin:2rem auto; padding:0 1rem; color:var(--muted);
 const $ = id => document.getElementById(id);
 const text = $('text'), status = $('status');
 const label = c => c.name.split(' — ')[0];
+
+// Copied text uses Private Use Area codepoints (same order as build_pua.py), so apps can tell glyphs from letters.
+const PUA = {}; let n = 0;
+CATEGORIES.forEach(c => c.glyphs.forEach(([k]) => PUA[k] = String.fromCodePoint(0xE000 + n++)));
+const toPua = s => [...s].map(ch => PUA[ch] ?? ch).join('');
 
 CATEGORIES.forEach((c, i) => $('cat').add(new Option(label(c), i)));
 
@@ -112,10 +117,10 @@ function insert(s) {
 }
 
 async function copy(s, msg) {
-  try { await navigator.clipboard.writeText(s); }
+  try { await navigator.clipboard.writeText(toPua(s)); }
   catch { // fallback for non-secure contexts / older browsers
     const sel = [text.selectionStart, text.selectionEnd];
-    text.select(); document.execCommand('copy'); text.setSelectionRange(...sel);
+    text.value = toPua(s); text.select(); document.execCommand('copy'); text.value = s; text.setSelectionRange(...sel);
   }
   status.textContent = msg;
   setTimeout(() => status.textContent = '', 1500);
