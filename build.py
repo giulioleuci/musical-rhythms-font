@@ -14,6 +14,8 @@ keys = [k for c in cats for k, _ in c["glyphs"]]
 for i, k in enumerate(keys):
     for t in f["cmap"].tables:
         t.cmap[0xE000 + i] = base[ord(k)]
+# Without it browsers measure the "x" glyph (a tall sextuplet), and CSS font-size-adjust shrinks every rhythm. 331 x size-adjust 150% = usual text x-height.
+f["OS/2"].sxHeight = 331
 f["head"].fontRevision = 4.0
 for r in f["name"].names:
     if r.nameID == 5: r.string = "Version 4.0"
